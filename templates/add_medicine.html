@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Medicine</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Add Medicine</h1>
+    </header>
+    <main>
+        <form method="POST">
+            <label>Medicine name</label>
+            <input type="text" name="name" required>
+
+            <label>Dose (e.g. 1 tablet)</label>
+            <input type="text" name="dose" required>
+
+            <label>Time</label>
+            <input type="time" name="time" required>
+
+            <button type="submit">Save</button>
+        </form>
+        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+    </main>
+</body>
+</html>
