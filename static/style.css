@@ -41,3 +41,17 @@ button {
     border-radius: 4px;
     cursor: pointer;
 }
+.message {
+    background: #fff3cd;
+    padding: 10px;
+    border-radius: 4px;
+}
+.inline-form {
+    display: inline;
+}
+
+.inline-form button {
+    margin-top: 0;
+    padding: 4px 10px;
+    background-color: #b3261e;
+}

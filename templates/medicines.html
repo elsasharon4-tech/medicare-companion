@@ -14,7 +14,11 @@
             {% for m in medicines %}
                 <li>
                     {{ m.name }} - {{ m.dose }} at {{ m.time }}
-                    <a href="{{ url_for('delete_medicine', medicine_id=m.id) }}">Delete</a>
+                    <form method="POST"
+                          action="{{ url_for('delete_medicine', medicine_id=m.id) }}"
+                          class="inline-form">
+                        <button type="submit">Delete</button>
+                    </form>
                 </li>
             {% endfor %}
             </ul>

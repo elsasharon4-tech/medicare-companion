@@ -12,6 +12,18 @@
         <p>Never miss a dose. Keep your family informed.</p>
         <p><a href="{{ url_for('add_medicine') }}">Add a medicine</a></p>
         <p><a href="{{ url_for('show_medicines') }}">View medicines</a></p>
+        <main>
+    <p>Never miss a dose. Keep your family informed.</p>
+    {% if session.username %}
+        <p>Hello, {{ session.username }}!</p>
+        <p><a href="{{ url_for('add_medicine') }}">Add a medicine</a></p>
+        <p><a href="{{ url_for('show_medicines') }}">View medicines</a></p>
+        <p><a href="{{ url_for('logout') }}">Log out</a></p>
+    {% else %}
+        <p><a href="{{ url_for('login') }}">Log in</a></p>
+        <p><a href="{{ url_for('register') }}">Create an account</a></p>
+    {% endif %}
+</main>
     </main>
 </body>
 </html>
