@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 from functools import wraps
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash)
@@ -32,6 +33,16 @@ def init_db():
             dose TEXT NOT NULL,
             time TEXT NOT NULL,
             FOREIGN KEY (user_id) REFERENCES users (id)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS dose_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            medicine_id INTEGER NOT NULL,
+            log_date TEXT NOT NULL,
+            taken_at TEXT NOT NULL,
+            UNIQUE (medicine_id, log_date),
+            FOREIGN KEY (medicine_id) REFERENCES medicines (id)
         )
     """)
     conn.commit()
@@ -144,6 +155,12 @@ def show_medicines():
 @login_required
 def delete_medicine(medicine_id):
     conn = get_db()
+    # remove this medicine's dose logs first
+    conn.execute(
+        "DELETE FROM dose_logs WHERE medicine_id IN "
+        "(SELECT id FROM medicines WHERE id = ? AND user_id = ?)",
+        (medicine_id, session["user_id"]),
+    )
     conn.execute(
         "DELETE FROM medicines WHERE id = ? AND user_id = ?",
         (medicine_id, session["user_id"]),
@@ -151,6 +168,43 @@ def delete_medicine(medicine_id):
     conn.commit()
     conn.close()
     return redirect(url_for("show_medicines"))
+
+
+@app.route("/today")
+@login_required
+def today():
+    today_str = datetime.now().date().isoformat()
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT m.id, m.name, m.dose, m.time, d.taken_at
+        FROM medicines m
+        LEFT JOIN dose_logs d
+               ON d.medicine_id = m.id AND d.log_date = ?
+        WHERE m.user_id = ?
+        ORDER BY m.time
+    """, (today_str, session["user_id"])).fetchall()
+    conn.close()
+    return render_template("today.html", medicines=rows, today=today_str)
+
+
+@app.route("/take/<int:medicine_id>", methods=["POST"])
+@login_required
+def take_medicine(medicine_id):
+    conn = get_db()
+    owned = conn.execute(
+        "SELECT id FROM medicines WHERE id = ? AND user_id = ?",
+        (medicine_id, session["user_id"]),
+    ).fetchone()
+    if owned:
+        now = datetime.now()
+        conn.execute(
+            "INSERT OR IGNORE INTO dose_logs (medicine_id, log_date, taken_at) "
+            "VALUES (?, ?, ?)",
+            (medicine_id, now.date().isoformat(), now.strftime("%H:%M")),
+        )
+        conn.commit()
+    conn.close()
+    return redirect(url_for("today"))
 
 
 init_db()

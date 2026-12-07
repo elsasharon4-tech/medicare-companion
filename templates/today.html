@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Today</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Today's Medicines</h1>
+        <p>{{ today }}</p>
+    </header>
+    <main>
+        {% if medicines %}
+            <ul>
+            {% for m in medicines %}
+                <li>
+                    <strong>{{ m.time }}</strong> - {{ m.name }} ({{ m.dose }})
+                    {% if m.taken_at %}
+                        <span class="taken">Taken at {{ m.taken_at }}</span>
+                    {% else %}
+                        <form method="POST"
+                              action="{{ url_for('take_medicine', medicine_id=m.id) }}"
+                              class="inline-form">
+                            <button type="submit">Mark as taken</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>No medicines yet. <a href="{{ url_for('add_medicine') }}">Add one</a>.</p>
+        {% endif %}
+        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+    </main>
+</body>
+</html>
