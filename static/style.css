@@ -60,3 +60,14 @@ button {
     font-weight: bold;
     margin-left: 8px;
 }
+.missed {
+    color: #b3261e;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.pending {
+    color: #8a6d00;
+    font-weight: bold;
+    margin-left: 8px;
+}

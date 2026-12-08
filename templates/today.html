@@ -15,9 +15,12 @@
             {% for m in medicines %}
                 <li>
                     <strong>{{ m.time }}</strong> - {{ m.name }} ({{ m.dose }})
-                    {% if m.taken_at %}
+                    {% if m.status == "Taken" %}
                         <span class="taken">Taken at {{ m.taken_at }}</span>
                     {% else %}
+                        {% if m.status == "Missed" %}
+                            <span class="missed">Missed</span>
+                        {% endif %}
                         <form method="POST"
                               action="{{ url_for('take_medicine', medicine_id=m.id) }}"
                               class="inline-form">

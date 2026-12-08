@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Share</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Share with Family</h1>
+    </header>
+    <main>
+        {% for message in get_flashed_messages() %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+
+        <p>Enter the username of a family member (they need an account first).
+           They will be able to view your medicine schedule, but not change it.</p>
+        <form method="POST">
+            <label>Family member's username</label>
+            <input type="text" name="username" required>
+            <button type="submit">Share</button>
+        </form>
+
+        <h3>People who can see your schedule</h3>
+        {% if members %}
+            <ul>
+            {% for p in members %}
+                <li>{{ p.username }}
+                    <form method="POST"
+                          action="{{ url_for('unshare', family_id=p.id) }}"
+                          class="inline-form">
+                        <button type="submit">Remove</button>
+                    </form>
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>Nobody yet.</p>
+        {% endif %}
+        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+    </main>
+</body>
+</html>

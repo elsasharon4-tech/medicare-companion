@@ -2,7 +2,7 @@ import sqlite3
 from datetime import datetime
 from functools import wraps
 from flask import (Flask, render_template, request, redirect,
-                   url_for, session, flash)
+                   url_for, session, flash, abort)
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -45,6 +45,17 @@ def init_db():
             FOREIGN KEY (medicine_id) REFERENCES medicines (id)
         )
     """)
+    # NEW: who may view whose schedule
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS family_links (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patient_id INTEGER NOT NULL,
+            family_id INTEGER NOT NULL,
+            UNIQUE (patient_id, family_id),
+            FOREIGN KEY (patient_id) REFERENCES users (id),
+            FOREIGN KEY (family_id) REFERENCES users (id)
+        )
+    """)
     conn.commit()
     conn.close()
 
@@ -57,6 +68,36 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
+
+
+def get_schedule(conn, user_id):
+    """Return today's medicines for a user, each with a status."""
+    now = datetime.now()
+    today_str = now.date().isoformat()
+    now_hm = now.strftime("%H:%M")
+
+    rows = conn.execute("""
+        SELECT m.id, m.name, m.dose, m.time, d.taken_at
+        FROM medicines m
+        LEFT JOIN dose_logs d
+               ON d.medicine_id = m.id AND d.log_date = ?
+        WHERE m.user_id = ?
+        ORDER BY m.time
+    """, (today_str, user_id)).fetchall()
+
+    schedule = []
+    for r in rows:
+        if r["taken_at"]:
+            status = "Taken"
+        elif r["time"] < now_hm:
+            status = "Missed"
+        else:
+            status = "Pending"
+        schedule.append({
+            "id": r["id"], "name": r["name"], "dose": r["dose"],
+            "time": r["time"], "taken_at": r["taken_at"], "status": status,
+        })
+    return schedule, today_str
 
 
 @app.route("/")
@@ -155,7 +196,6 @@ def show_medicines():
 @login_required
 def delete_medicine(medicine_id):
     conn = get_db()
-    # remove this medicine's dose logs first
     conn.execute(
         "DELETE FROM dose_logs WHERE medicine_id IN "
         "(SELECT id FROM medicines WHERE id = ? AND user_id = ?)",
@@ -173,18 +213,10 @@ def delete_medicine(medicine_id):
 @app.route("/today")
 @login_required
 def today():
-    today_str = datetime.now().date().isoformat()
     conn = get_db()
-    rows = conn.execute("""
-        SELECT m.id, m.name, m.dose, m.time, d.taken_at
-        FROM medicines m
-        LEFT JOIN dose_logs d
-               ON d.medicine_id = m.id AND d.log_date = ?
-        WHERE m.user_id = ?
-        ORDER BY m.time
-    """, (today_str, session["user_id"])).fetchall()
+    schedule, today_str = get_schedule(conn, session["user_id"])
     conn.close()
-    return render_template("today.html", medicines=rows, today=today_str)
+    return render_template("today.html", medicines=schedule, today=today_str)
 
 
 @app.route("/take/<int:medicine_id>", methods=["POST"])
@@ -205,6 +237,88 @@ def take_medicine(medicine_id):
         conn.commit()
     conn.close()
     return redirect(url_for("today"))
+
+
+# NEW: patient chooses who can view their schedule
+@app.route("/share", methods=["GET", "POST"])
+@login_required
+def share():
+    conn = get_db()
+    if request.method == "POST":
+        username = request.form["username"].strip()
+        person = conn.execute(
+            "SELECT id FROM users WHERE username = ?", (username,)
+        ).fetchone()
+        if not person:
+            flash("No user with that username.")
+        elif person["id"] == session["user_id"]:
+            flash("You can't share with yourself.")
+        else:
+            conn.execute(
+                "INSERT OR IGNORE INTO family_links (patient_id, family_id) "
+                "VALUES (?, ?)",
+                (session["user_id"], person["id"]),
+            )
+            conn.commit()
+            flash(f"Shared your schedule with {username}.")
+
+    members = conn.execute("""
+        SELECT u.id, u.username
+        FROM family_links f JOIN users u ON u.id = f.family_id
+        WHERE f.patient_id = ?
+    """, (session["user_id"],)).fetchall()
+    conn.close()
+    return render_template("share.html", members=members)
+
+
+# NEW: patient stops sharing with someone
+@app.route("/unshare/<int:family_id>", methods=["POST"])
+@login_required
+def unshare(family_id):
+    conn = get_db()
+    conn.execute(
+        "DELETE FROM family_links WHERE patient_id = ? AND family_id = ?",
+        (session["user_id"], family_id),
+    )
+    conn.commit()
+    conn.close()
+    return redirect(url_for("share"))
+
+
+# NEW: family member sees who has shared with them
+@app.route("/family")
+@login_required
+def family():
+    conn = get_db()
+    patients = conn.execute("""
+        SELECT u.id, u.username
+        FROM family_links f JOIN users u ON u.id = f.patient_id
+        WHERE f.family_id = ?
+    """, (session["user_id"],)).fetchall()
+    conn.close()
+    return render_template("family.html", patients=patients)
+
+
+# NEW: family member views one patient's schedule
+@app.route("/family/<int:patient_id>")
+@login_required
+def family_patient(patient_id):
+    conn = get_db()
+    allowed = conn.execute(
+        "SELECT 1 FROM family_links WHERE patient_id = ? AND family_id = ?",
+        (patient_id, session["user_id"]),
+    ).fetchone()
+    if not allowed:
+        conn.close()
+        abort(403)
+
+    patient = conn.execute(
+        "SELECT username FROM users WHERE id = ?", (patient_id,)
+    ).fetchone()
+    schedule, today_str = get_schedule(conn, patient_id)
+    conn.close()
+    return render_template("family_patient.html", patient=patient,
+                           medicines=schedule, today=today_str)
 
 
 init_db()

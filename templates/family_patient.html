@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ patient.username }}'s schedule</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>{{ patient.username }}'s Medicines</h1>
+        <p>{{ today }}</p>
+    </header>
+    <main>
+        {% if medicines %}
+            <ul>
+            {% for m in medicines %}
+                <li>
+                    <strong>{{ m.time }}</strong> - {{ m.name }} ({{ m.dose }})
+                    {% if m.status == "Taken" %}
+                        <span class="taken">Taken at {{ m.taken_at }}</span>
+                    {% elif m.status == "Missed" %}
+                        <span class="missed">Missed</span>
+                    {% else %}
+                        <span class="pending">Pending</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>No medicines added yet.</p>
+        {% endif %}
+        <p><a href="{{ url_for('family') }}">Back to family view</a></p>
+    </main>
+</body>
+</html>
