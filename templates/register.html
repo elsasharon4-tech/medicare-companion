@@ -18,7 +18,8 @@
 
             <label>Password (at least 6 characters)</label>
             <input type="password" name="password" required>
-
+            <label>Email address (optional, for reminders)</label>
+            <input type="email" name="email">
             <button type="submit">Register</button>
         </form>
         <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>

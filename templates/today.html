@@ -10,6 +10,10 @@
         <p>{{ today }}</p>
     </header>
     <main>
+        {% for message in get_flashed_messages() %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+
         {% if medicines %}
             <ul>
             {% for m in medicines %}
@@ -30,6 +34,10 @@
                 </li>
             {% endfor %}
             </ul>
+
+            <form method="POST" action="{{ url_for('send_reminders') }}">
+                <button type="submit">Send reminder to family</button>
+            </form>
         {% else %}
             <p>No medicines yet. <a href="{{ url_for('add_medicine') }}">Add one</a>.</p>
         {% endif %}

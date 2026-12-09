@@ -1,5 +1,8 @@
+import os
+import smtplib
 import sqlite3
 from datetime import datetime
+from email.message import EmailMessage
 from functools import wraps
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash, abort)
@@ -25,6 +28,11 @@ def init_db():
             password_hash TEXT NOT NULL
         )
     """)
+    # NEW: add an email column to an existing users table (a "migration")
+    columns = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+    if "email" not in columns:
+        conn.execute("ALTER TABLE users ADD COLUMN email TEXT")
+
     conn.execute("""
         CREATE TABLE IF NOT EXISTS medicines (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +53,6 @@ def init_db():
             FOREIGN KEY (medicine_id) REFERENCES medicines (id)
         )
     """)
-    # NEW: who may view whose schedule
     conn.execute("""
         CREATE TABLE IF NOT EXISTS family_links (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,6 +61,16 @@ def init_db():
             UNIQUE (patient_id, family_id),
             FOREIGN KEY (patient_id) REFERENCES users (id),
             FOREIGN KEY (family_id) REFERENCES users (id)
+        )
+    """)
+    # NEW: remembers which missed doses were already emailed today
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS reminders_sent (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            medicine_id INTEGER NOT NULL,
+            log_date TEXT NOT NULL,
+            UNIQUE (medicine_id, log_date),
+            FOREIGN KEY (medicine_id) REFERENCES medicines (id)
         )
     """)
     conn.commit()
@@ -68,6 +85,28 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
+
+
+# NEW: sends one email. Returns True if it worked, False if not.
+def send_email(to_address, subject, body):
+    mail_user = os.environ.get("MAIL_USER")
+    mail_password = os.environ.get("MAIL_PASSWORD")
+    if not mail_user or not mail_password:
+        return False
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = mail_user
+    msg["To"] = to_address
+    msg.set_content(body)
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(mail_user, mail_password)
+            server.send_message(msg)
+        return True
+    except (smtplib.SMTPException, OSError):
+        return False
 
 
 def get_schedule(conn, user_id):
@@ -110,16 +149,20 @@ def register():
     if request.method == "POST":
         username = request.form["username"].strip()
         password = request.form["password"]
+        email = request.form.get("email", "").strip()
 
         if not username or len(password) < 6:
             flash("Enter a username and a password of at least 6 characters.")
+            return render_template("register.html")
+        if email and "@" not in email:
+            flash("That email address doesn't look right.")
             return render_template("register.html")
 
         conn = get_db()
         try:
             conn.execute(
-                "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-                (username, generate_password_hash(password)),
+                "INSERT INTO users (username, password_hash, email) VALUES (?, ?, ?)",
+                (username, generate_password_hash(password), email or None),
             )
             conn.commit()
         except sqlite3.IntegrityError:
@@ -161,6 +204,29 @@ def logout():
     return redirect(url_for("home"))
 
 
+# NEW: a user adds or changes their own email address
+@app.route("/account", methods=["GET", "POST"])
+@login_required
+def account():
+    conn = get_db()
+    if request.method == "POST":
+        email = request.form["email"].strip()
+        if email and "@" not in email:
+            flash("That email address doesn't look right.")
+        else:
+            conn.execute(
+                "UPDATE users SET email = ? WHERE id = ?",
+                (email or None, session["user_id"]),
+            )
+            conn.commit()
+            flash("Email saved." if email else "Email removed.")
+    user = conn.execute(
+        "SELECT username, email FROM users WHERE id = ?", (session["user_id"],)
+    ).fetchone()
+    conn.close()
+    return render_template("account.html", user=user)
+
+
 @app.route("/add", methods=["GET", "POST"])
 @login_required
 def add_medicine():
@@ -196,11 +262,10 @@ def show_medicines():
 @login_required
 def delete_medicine(medicine_id):
     conn = get_db()
-    conn.execute(
-        "DELETE FROM dose_logs WHERE medicine_id IN "
-        "(SELECT id FROM medicines WHERE id = ? AND user_id = ?)",
-        (medicine_id, session["user_id"]),
-    )
+    owned = "(SELECT id FROM medicines WHERE id = ? AND user_id = ?)"
+    params = (medicine_id, session["user_id"])
+    conn.execute(f"DELETE FROM dose_logs WHERE medicine_id IN {owned}", params)
+    conn.execute(f"DELETE FROM reminders_sent WHERE medicine_id IN {owned}", params)
     conn.execute(
         "DELETE FROM medicines WHERE id = ? AND user_id = ?",
         (medicine_id, session["user_id"]),
@@ -239,7 +304,71 @@ def take_medicine(medicine_id):
     return redirect(url_for("today"))
 
 
-# NEW: patient chooses who can view their schedule
+# NEW: email the family about today's missed doses
+@app.route("/send_reminders", methods=["POST"])
+@login_required
+def send_reminders():
+    conn = get_db()
+    schedule, today_str = get_schedule(conn, session["user_id"])
+
+    # missed doses that haven't been emailed yet today
+    missed = []
+    for m in schedule:
+        if m["status"] != "Missed":
+            continue
+        already = conn.execute(
+            "SELECT 1 FROM reminders_sent WHERE medicine_id = ? AND log_date = ?",
+            (m["id"], today_str),
+        ).fetchone()
+        if not already:
+            missed.append(m)
+
+    if not missed:
+        conn.close()
+        flash("No new missed doses to report.")
+        return redirect(url_for("today"))
+
+    recipients = conn.execute("""
+        SELECT u.email
+        FROM family_links f JOIN users u ON u.id = f.family_id
+        WHERE f.patient_id = ? AND u.email IS NOT NULL AND u.email != ''
+    """, (session["user_id"],)).fetchall()
+
+    if not recipients:
+        conn.close()
+        flash("None of your family members have added an email address yet.")
+        return redirect(url_for("today"))
+
+    lines = "\n".join(
+        f"- {m['name']} ({m['dose']}), due at {m['time']}" for m in missed
+    )
+    body = (
+        f"Hello,\n\n"
+        f"{session['username']} has not marked these medicines as taken "
+        f"today ({today_str}):\n\n{lines}\n\n"
+        f"This message was sent by MediCare Companion."
+    )
+
+    sent = 0
+    for r in recipients:
+        if send_email(r["email"], f"Missed medicine: {session['username']}", body):
+            sent += 1
+
+    if sent:
+        for m in missed:
+            conn.execute(
+                "INSERT OR IGNORE INTO reminders_sent (medicine_id, log_date) "
+                "VALUES (?, ?)",
+                (m["id"], today_str),
+            )
+        conn.commit()
+        flash(f"Reminder sent to {sent} family member(s).")
+    else:
+        flash("Could not send the email. Check the mail settings in the terminal.")
+    conn.close()
+    return redirect(url_for("today"))
+
+
 @app.route("/share", methods=["GET", "POST"])
 @login_required
 def share():
@@ -271,7 +400,6 @@ def share():
     return render_template("share.html", members=members)
 
 
-# NEW: patient stops sharing with someone
 @app.route("/unshare/<int:family_id>", methods=["POST"])
 @login_required
 def unshare(family_id):
@@ -285,7 +413,6 @@ def unshare(family_id):
     return redirect(url_for("share"))
 
 
-# NEW: family member sees who has shared with them
 @app.route("/family")
 @login_required
 def family():
@@ -299,7 +426,6 @@ def family():
     return render_template("family.html", patients=patients)
 
 
-# NEW: family member views one patient's schedule
 @app.route("/family/<int:patient_id>")
 @login_required
 def family_patient(patient_id):

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>My Account</h1>
+    </header>
+    <main>
+        {% for message in get_flashed_messages() %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+
+        <p>Username: <strong>{{ user.username }}</strong></p>
+        <form method="POST">
+            <label>Email address (used to receive missed-dose reminders)</label>
+            <input type="email" name="email" value="{{ user.email or '' }}">
+            <button type="submit">Save</button>
+        </form>
+        <p>Leave it empty and save to remove your email.</p>
+        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+    </main>
+</body>
+</html>
