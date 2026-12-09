@@ -9,7 +9,7 @@ from flask import (Flask, render_template, request, redirect,
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "change-this-to-any-long-random-text"  # signs the login cookie
+app.secret_key = os.environ.get("SECRET_KEY", "dev-only-key-not-for-production")
 DATABASE = "medicare.db"
 
 
@@ -448,4 +448,6 @@ def family_patient(patient_id):
 
 
 init_db()
-app.run(debug=True, port=5001)
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5001)
