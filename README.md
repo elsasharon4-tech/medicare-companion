@@ -19,7 +19,7 @@ sides a simple shared view.
 - Today's schedule with a "Mark as taken" button
 - Share your schedule with family members by username
 - Family view showing Taken / Pending / Missed status
-- Email reminder to family about missed doses (sent once per dose per day)
+
 - Each user can only see and change their own data
 
 ## Tech stack
@@ -38,7 +38,15 @@ Python, Flask, SQLite, HTML, CSS, Jinja templates, Git/GitHub
 Routing and templates in Flask, SQL and database design (users, medicines,
 logs, shared access), password hashing and sessions, access control,
 sending email with SMTP, keeping secrets out of code, and deployment.
+## Screenshots
 
+![Home page](screenshots/home.png)
+
+![Today's schedule](screenshots/today.png)
+
+![Add medicine](screenshots/add.png)
+
+![Family view](screenshots/family.png)
 ## Live demo
 (https://sharonelsa.pythonanywhere.com)
 
