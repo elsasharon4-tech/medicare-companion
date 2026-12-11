@@ -48,7 +48,9 @@ sending email with SMTP, keeping secrets out of code, and deployment.
 
 ![Family view](screenshots/family.png)
 ## Live demo
-(https://sharonelsa.pythonanywhere.com)
+
+- Website: https://sharonelsa.pythonanywhere.com
+- Demo video: https://drive.google.com/file/d/191PrG4OpXNKcooM0KWPUkOI1aFr411z5/view?usp=sharing
 
 ## Author
 
