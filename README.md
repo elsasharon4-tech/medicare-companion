@@ -50,7 +50,7 @@ sending email with SMTP, keeping secrets out of code, and deployment.
 ## Live demo
 
 - Website: https://sharonelsa.pythonanywhere.com
-- Demo video: https://drive.google.com/file/d/191PrG4OpXNKcooM0KWPUkOI1aFr411z5/view?usp=sharing
+- Demo video (earlier teal theme, same features):: https://drive.google.com/file/d/191PrG4OpXNKcooM0KWPUkOI1aFr411z5/view?usp=sharing
 
 ## Author
 
