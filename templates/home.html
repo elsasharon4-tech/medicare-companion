@@ -1,33 +1,41 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>MediCare Companion</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <header>
         <h1>MediCare Companion</h1>
+        <p>Never miss a dose. Keep your family informed.</p>
     </header>
     <main>
         {% for message in get_flashed_messages() %}
             <p class="message">{{ message }}</p>
         {% endfor %}
-
-        <p>Never miss a dose. Keep your family informed.</p>
-
+ 
         {% if session.username %}
-            <p>Hello, {{ session.username }}!</p>
-            <p><a href="{{ url_for('today') }}">Today's schedule</a></p>
-            <p><a href="{{ url_for('add_medicine') }}">Add a medicine</a></p>
-            <p><a href="{{ url_for('show_medicines') }}">View medicines</a></p>
-            <p><a href="{{ url_for('share') }}">Share with family</a></p>
-            <p><a href="{{ url_for('family') }}">Family view</a></p>
-            <p><a href="{{ url_for('account') }}">My account (email)</a></p>
-            <p><a href="{{ url_for('logout') }}">Log out</a></p>
+            <p class="lead">Hello, {{ session.username }}.</p>
+            <div class="menu">
+                <a class="btn btn-block primary-tile" href="{{ url_for('today') }}">Today's schedule</a>
+                <a class="btn btn-secondary btn-block" href="{{ url_for('add_medicine') }}">Add a medicine</a>
+                <a class="btn btn-secondary btn-block" href="{{ url_for('show_medicines') }}">View medicines</a>
+                <a class="btn btn-secondary btn-block" href="{{ url_for('share') }}">Share with family</a>
+                <a class="btn btn-secondary btn-block" href="{{ url_for('family') }}">Family view</a>
+                <a class="btn btn-secondary btn-block" href="{{ url_for('account') }}">My account</a>
+                <a class="btn btn-danger btn-block" href="{{ url_for('logout') }}">Log out</a>
+            </div>
         {% else %}
-            <p><a href="{{ url_for('login') }}">Log in</a></p>
-            <p><a href="{{ url_for('register') }}">Create an account</a></p>
+            <p class="lead">Track medicines for yourself or for someone you care for.</p>
+            <div class="menu">
+                <a class="btn btn-block primary-tile" href="{{ url_for('login') }}">Log in</a>
+                <a class="btn btn-secondary btn-block primary-tile" href="{{ url_for('register') }}">Create an account</a>
+            </div>
         {% endif %}
     </main>
 </body>
 </html>
+ 

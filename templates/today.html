@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Today</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -18,17 +20,20 @@
             <ul>
             {% for m in medicines %}
                 <li>
-                    <strong>{{ m.time }}</strong> - {{ m.name }} ({{ m.dose }})
+                    <strong>{{ m.time }}</strong>
+                    <span>{{ m.name }} ({{ m.dose }})</span>
                     {% if m.status == "Taken" %}
                         <span class="taken">Taken at {{ m.taken_at }}</span>
                     {% else %}
                         {% if m.status == "Missed" %}
                             <span class="missed">Missed</span>
+                        {% else %}
+                            <span class="pending">Pending</span>
                         {% endif %}
                         <form method="POST"
                               action="{{ url_for('take_medicine', medicine_id=m.id) }}"
                               class="inline-form">
-                            <button type="submit">Mark as taken</button>
+                            <button type="submit" class="btn btn-success btn-sm">Mark as taken</button>
                         </form>
                     {% endif %}
                 </li>
@@ -36,12 +41,16 @@
             </ul>
 
             <form method="POST" action="{{ url_for('send_reminders') }}">
-                <button type="submit">Send reminder to family</button>
+                <button type="submit" class="btn btn-secondary btn-block">Send reminder to family</button>
             </form>
         {% else %}
-            <p>No medicines yet. <a href="{{ url_for('add_medicine') }}">Add one</a>.</p>
+            <p>No medicines yet. Add your first one to start tracking.</p>
+            <a class="btn" href="{{ url_for('add_medicine') }}">Add a medicine</a>
         {% endif %}
-        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+
+        <div class="actions">
+            <a class="btn btn-secondary" href="{{ url_for('home') }}">Back to home</a>
+        </div>
     </main>
 </body>
 </html>

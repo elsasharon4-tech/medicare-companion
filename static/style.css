@@ -1,73 +1,319 @@
-body {
-    font-family: Arial, sans-serif;
-    background-color: #f0f7f4;
-    margin: 0;
-    padding: 0;
+
+
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root {
+    --paper: #f4f7f8;
+    --surface: #ffffff;
+    --ink: #17303a;
+    --muted: #52656d;
+    --line: #d3dee2;
+
+       --teal: #1b7f5c;
+    --teal-dark: #14604a;
+    --note: #e4f3ec;
+
+    --green: #2e7d32;
+    --green-dark: #1f5c23;
+    --green-soft: #e3f3e5;
+
+    --red: #b3261e;
+    --red-dark: #8c1d17;
+    --red-soft: #fbe5e3;
+
+    --amber-ink: #6d4700;
+    --amber-soft: #fdf0d5;
+
+    --focus: #f2b705;
 }
 
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, Arial, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+}
+
+/* ---------- Header and page panel ---------- */
+
 header {
-    background-color: #1b7f5c;
-    color: white;
-    padding: 20px;
-    text-align: center;
+    background: var(--teal);
+    color: #ffffff;
+    padding: 24px 20px 26px;
+}
+
+header h1 {
+    max-width: 680px;
+    margin: 0 auto;
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+header p {
+    max-width: 680px;
+    margin: 6px auto 0;
 }
 
 main {
-    max-width: 600px;
-    margin: 30px auto;
-    padding: 20px;
-    background: white;
-    border-radius: 8px;
+    max-width: 680px;
+    margin: 24px auto 48px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
 }
+
+@media (max-width: 720px) {
+    main {
+        margin: 16px 12px 32px;
+        padding: 18px;
+    }
+}
+
+h2 {
+    margin: 0 0 8px;
+    font-size: 1.4rem;
+}
+
+h3 {
+    margin: 28px 0 8px;
+    font-size: 1.15rem;
+}
+
+p {
+    margin: 0 0 14px;
+}
+
+.lead {
+    font-size: 1.2rem;
+}
+
+a {
+    color: var(--teal-dark);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+/* ---------- Buttons ---------- */
+
+button,
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 26px;
+    font: inherit;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--teal);
+    border: 2px solid var(--teal);
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+button:hover,
+.btn:hover {
+    background: var(--teal-dark);
+    border-color: var(--teal-dark);
+}
+
+button:active,
+.btn:active {
+    transform: translateY(1px);
+}
+
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--teal-dark);
+    border-color: var(--teal);
+}
+
+.btn-secondary:hover {
+    background: var(--note);
+    color: var(--teal-dark);
+    border-color: var(--teal-dark);
+}
+
+.btn-success {
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.btn-success:hover {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+}
+
+.btn-danger {
+    background: transparent;
+    color: var(--red);
+    border-color: var(--red);
+}
+
+.btn-danger:hover {
+    background: var(--red);
+    color: #ffffff;
+    border-color: var(--red);
+}
+
+.btn-sm {
+    min-height: 40px;
+    padding: 6px 18px;
+    font-size: 0.95rem;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+/* Button layout helpers */
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 20px 0 8px;
+}
+
+.menu .primary-tile {
+    grid-column: 1 / -1;
+    min-height: 64px;
+    font-size: 1.2rem;
+}
+
+@media (max-width: 520px) {
+    .menu {
+        grid-template-columns: 1fr;
+    }
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* ---------- Forms ---------- */
+
 label {
     display: block;
-    margin-top: 12px;
-    font-weight: bold;
+    margin: 16px 0 6px;
+    font-weight: 700;
 }
 
 input {
     width: 100%;
-    padding: 8px;
-    margin-top: 4px;
-    box-sizing: border-box;
+    min-height: 48px;
+    padding: 10px 14px;
+    font: inherit;
+    color: var(--ink);
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 10px;
 }
 
-button {
-    margin-top: 16px;
-    padding: 10px 20px;
-    background-color: #1b7f5c;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
+input:focus {
+    border-color: var(--teal);
 }
-.message {
-    background: #fff3cd;
-    padding: 10px;
-    border-radius: 4px;
+
+form > button {
+    margin-top: 20px;
 }
+
 .inline-form {
     display: inline;
 }
 
 .inline-form button {
-    margin-top: 0;
-    padding: 4px 10px;
-    background-color: #b3261e;
+    margin: 0;
 }
+
+/* ---------- Lists and status ---------- */
+
+ul {
+    list-style: none;
+    margin: 16px 0;
+    padding: 0;
+}
+
+li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: #fafcfc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+li .inline-form {
+    margin-left: auto;
+}
+
+.taken,
+.missed,
+.pending {
+    display: inline-block;
+    padding: 3px 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: 999px;
+}
+
 .taken {
-    color: #1b7f5c;
-    font-weight: bold;
-    margin-left: 8px;
+    background: var(--green-soft);
+    color: var(--green-dark);
 }
+
 .missed {
-    color: #b3261e;
-    font-weight: bold;
-    margin-left: 8px;
+    background: var(--red-soft);
+    color: var(--red-dark);
 }
 
 .pending {
-    color: #8a6d00;
-    font-weight: bold;
-    margin-left: 8px;
+    background: var(--amber-soft);
+    color: var(--amber-ink);
+}
+
+/* ---------- Messages ---------- */
+
+.message {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    background: var(--note);
+    border-left: 5px solid var(--teal);
+    border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button,
+    .btn {
+        transition: none;
+    }
+
+    button:active,
+    .btn:active {
+        transform: none;
+    }
 }

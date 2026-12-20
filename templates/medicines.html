@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Medicines</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -13,11 +15,12 @@
             <ul>
             {% for m in medicines %}
                 <li>
-                    {{ m.name }} - {{ m.dose }} at {{ m.time }}
+                    <strong>{{ m.time }}</strong>
+                    <span>{{ m.name }} ({{ m.dose }})</span>
                     <form method="POST"
                           action="{{ url_for('delete_medicine', medicine_id=m.id) }}"
                           class="inline-form">
-                        <button type="submit">Delete</button>
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                     </form>
                 </li>
             {% endfor %}
@@ -25,8 +28,11 @@
         {% else %}
             <p>No medicines added yet.</p>
         {% endif %}
-        <p><a href="{{ url_for('add_medicine') }}">Add another</a></p>
-        <p><a href="{{ url_for('home') }}">Back to home</a></p>
+
+        <div class="actions">
+            <a class="btn" href="{{ url_for('add_medicine') }}">Add a medicine</a>
+            <a class="btn btn-secondary" href="{{ url_for('home') }}">Back to home</a>
+        </div>
     </main>
 </body>
 </html>
